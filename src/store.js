@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { dateKey, hk, roles, validate, stepId, splitLegacy, displayName } from './model.js'
+export const portable = import.meta.env.MODE === 'portable'
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 export const api = url && key ? createClient(url, key) : null

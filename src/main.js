@@ -18,7 +18,17 @@ import {
   summarize,
   csvText
 } from './model.js'
-import { api, misconfigured, identity, snapshot, subscribe, saveEntry, ping, localReminder } from './store.js'
+import {
+  api,
+  portable,
+  misconfigured,
+  identity,
+  snapshot,
+  subscribe,
+  saveEntry,
+  ping,
+  localReminder
+} from './store.js'
 import { applyLoginName, onboarding, room, el, panel, action } from './room.js'
 import { dashboard } from './dashboard.js'
 import { notifications, testAlert, serviceWorker } from './push.js'
@@ -93,7 +103,7 @@ function renderActivities() {
       .join('') || 'Your first check-in will appear here.'
 }
 function syncLabel() {
-  el('sync').textContent = api ? (live ? 'Live' : 'Connecting') : 'Local preview'
+  el('sync').textContent = api ? (live ? 'Live' : 'Connecting') : portable ? 'Offline' : 'Local preview'
 }
 function render() {
   const role = me.member
@@ -110,7 +120,7 @@ function render() {
   const due = Number(hk().slice(11, 13)) >= 16
   if (!mine.squeezeCount && localReminder(role)) {
     state.events.unshift({ member: role, kind: 'reminder', created_at: new Date().toISOString() })
-    if (localStorage.getItem('local-notice') === 'yes') testAlert(false).catch(() => {})
+    if (!portable && localStorage.getItem('local-notice') === 'yes') testAlert(false).catch(() => {})
   }
   const missing = state.records.filter((r) => r.isToday && !r.squeezeCount).map((r) => names[r.member])
   el('ownership-banner-text').textContent =
@@ -389,6 +399,11 @@ async function boot() {
   me = await identity()
   if (!me?.member) return onboarding(me)
   if (!(await applyLoginName(me))) return
+  if (portable) {
+    el('notif-bell-btn').title = 'Daily reminder'
+    el('notif-bell-btn').setAttribute('aria-label', 'Daily reminder')
+    document.querySelector('[onclick="simulate1600ReminderCheck()"]').remove()
+  }
   preferencesKey = 'top:prefs:' + (me.user_id || me.member)
   Object.assign(state, JSON.parse(localStorage.getItem(preferencesKey) || '{}'), { activeRole: me.member })
   Object.assign(window, {
@@ -400,7 +415,12 @@ async function boot() {
     handleCardAction,
     openRoom,
 
-    requestNotificationAccess: () => notifications(me),
+    requestNotificationAccess: () =>
+      portable
+        ? panel(
+            '<h2>Daily reminder</h2><p>After 16:00 HKT, this dashboard shows who still needs to check in. Keep the file open to see reminders.</p>'
+          )
+        : notifications(me),
     simulate1600ReminderCheck: () =>
       testAlert(true)
         .then(() => ui.showToast('Test notification requested.'))
@@ -427,7 +447,7 @@ async function boot() {
     if (!document.hidden) retry()
   })
 }
-serviceWorker().catch(() => {})
+if (!portable) serviceWorker().catch(() => {})
 boot().catch((error) => {
   panel(
     '<h2>Unable to load room</h2><p>' +

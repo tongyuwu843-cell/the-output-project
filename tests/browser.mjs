@@ -1,13 +1,28 @@
 import { preview } from 'vite'
 import { chromium, expect } from '@playwright/test'
 import fs from 'node:fs'
-const app = await preview({
-  build: { outDir: process.env.TEST_DIST || 'dist' },
-  preview: { host: '127.0.0.1', port: 0 }
-})
+import { pathToFileURL } from 'node:url'
+const file = process.argv[2]
+const app = file
+  ? null
+  : await preview({
+      build: { outDir: process.env.TEST_DIST || 'dist' },
+      preview: { host: '127.0.0.1', port: 0 }
+    })
+const url = file ? pathToFileURL(file).href : app.resolvedUrls.local[0]
+const dir = file ? 'test-results/portable' : 'test-results'
+const externalRequests = []
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
+async function newContext(options) {
+  const context = await browser.newContext({ ...options, offline: !!file })
+  if (file)
+    context.on('request', (req) => {
+      if (/^https?:/.test(req.url())) externalRequests.push(req.url())
+    })
+  return context
+}
 try {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 960 }, locale: 'en-US' })
+  const ctx = await newContext({ viewport: { width: 1440, height: 960 }, locale: 'en-US' })
   const page = await ctx.newPage()
   const errors = []
   page.on('pageerror', (e) => {
@@ -18,21 +33,38 @@ try {
     if (m.type() === 'error') console.log(m.text().slice(0, 220))
   })
   page.setDefaultTimeout(4000)
-  await page.goto(app.resolvedUrls.local[0])
+  await page.goto(url)
   await page.locator('#display-name').waitFor()
-  fs.mkdirSync('test-results', { recursive: true })
-  await page.screenshot({ path: 'test-results/login.png' })
+  if (file) {
+    const loaded = await page.locator('#modal').evaluate(async (modal) => {
+      const src = getComputedStyle(modal).backgroundImage.match(/url\("([^"]+)"\)/)?.[1]
+      if (!src?.startsWith('data:image/')) return false
+      const image = new Image()
+      image.src = src
+      await image.decode()
+      return image.naturalWidth > 0
+    })
+    expect(loaded).toBe(true)
+  }
+  fs.mkdirSync(dir, { recursive: true })
+  await page.screenshot({ path: dir + '/login.png' })
   await page.locator('#display-name').fill('Alex')
   await page.locator('#signin').click()
   await expect(page.locator('#account')).toContainText('Alex')
   console.log((await page.locator('body').innerText()).slice(0, 360))
   await expect(page.locator('body')).toHaveClass(/ready/)
-  fs.mkdirSync('test-results', { recursive: true })
-  const shot = (name) => page.screenshot({ path: 'test-results/' + name + '.png' })
+  const shot = (name) => page.screenshot({ path: dir + '/' + name + '.png' })
   const tap = (sel) => page.locator(sel).click()
   const input = (id, v) => page.locator('#' + id).fill(String(v))
   const check = (sel, text) => expect(page.locator(sel)).toContainText(text)
   await shot('desktop')
+  if (file) {
+    await check('#sync', 'Offline')
+    await tap('#notif-bell-btn')
+    await check('#panel', 'Keep the file open')
+    await tap('#back')
+    expect(await page.evaluate(() => [...document.images].every((img) => img.naturalWidth > 0))).toBe(true)
+  }
   await tap('#timer-toggle-btn')
   await page.waitForTimeout(1100)
   await page.reload()
@@ -123,7 +155,7 @@ try {
   expect(saved.entries.length).toEqual(4)
   expect(saved.displayNames.jerry).toEqual('小明')
   const second = await ctx.newPage()
-  await second.goto(app.resolvedUrls.local[0])
+  await second.goto(url)
   await expect(second.locator('#display-name')).toHaveValue('小明')
   await second.locator('#signin').click()
   await expect(second.locator('#account')).toContainText('小明')
@@ -185,22 +217,29 @@ try {
   await check('#shared-table-body', '2025-01-04')
   await tap('#mobile-tab-math')
   await check('#sample-size', '0 matched')
-  const restored = await ctx.browser().newContext()
+  const restored = await newContext()
   const p2 = await restored.newPage()
-  await p2.goto(app.resolvedUrls.local[0])
-  await p2.locator('#display-name').fill('小明')
-  await p2.locator('#signin').click()
-  await p2.locator('#account').click()
+  await p2.goto(url)
+  if (!file) {
+    await p2.locator('#display-name').fill('小明')
+    await p2.locator('#signin').click()
+    await p2.locator('#account').click()
+  }
+  await expect(p2.locator('#restore')).toBeVisible()
   p2.once('dialog', (d) => d.accept())
   await p2.locator('#pick-backup').setInputFiles({
     name: 'output.json',
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(saved))
   })
+  if (file) {
+    await expect(p2.locator('#display-name')).toHaveValue('小明')
+    await p2.locator('#signin').click()
+  }
   await expect(p2.locator('#card-jerry-steps')).toHaveText('9,000')
   await restored.close()
   // An existing browser with two old combined records must upgrade only once.
-  const old = await browser.newContext()
+  const old = await newContext()
   const migrated = await old.newPage()
   await migrated.addInitScript(() => {
     // Login reloads the page before migration. Seed the old browser only once.
@@ -223,7 +262,7 @@ try {
       )
     }
   })
-  await migrated.goto(app.resolvedUrls.local[0])
+  await migrated.goto(url)
   await migrated.locator('#display-name').fill('Robin')
   await migrated.locator('#signin').click()
   await expect(migrated.locator('#input-steps')).toHaveValue('8000')
@@ -250,8 +289,9 @@ try {
   await tap('#signin')
   await check('#account', 'Sky')
   expect(errors).toEqual([])
+  expect(externalRequests).toEqual([])
   console.log('Browser checks passed')
 } finally {
   await browser.close()
-  await app.close()
+  await app?.close()
 }

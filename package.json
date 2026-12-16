@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
+    "build:portable": "node scripts/portable.mjs",
+    "test:portable": "npm run build:portable && node tests/browser.mjs portable/The-Output-Project.html",
     "preview": "vite preview",
     "test": "node --test tests/*.test.js",
     "test:browser": "npm run build && node tests/browser.mjs",

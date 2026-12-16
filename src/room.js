@@ -1,4 +1,4 @@
-import { api, result, backup, restore, localNames, setDisplayName } from './store.js'
+import { api, result, backup, restore, localNames, setDisplayName, portable } from './store.js'
 import { names, roles, displayName, escapeHtml } from './model.js'
 export const el = (id) => document.getElementById(id)
 export function panel(html, locked = false) {
@@ -47,15 +47,32 @@ function nameField(value = '') {
 }
 const brand = `<div class="login-brand">
    <img src="/mark.svg" alt="The Output Project" width="66" height="66">
-   <div><span class="login-mode">${api ? 'Shared dashboard' : 'Local preview'}</span>
+   <div><span class="login-mode">${api ? 'Shared dashboard' : portable ? 'Offline edition' : 'Local preview'}</span>
    <h2>${api ? 'Sign in' : 'Choose a profile'}</h2></div>
  </div>`
+const restoreControls = `<button id="restore" type="button" class="account">Restore backup</button>
+  <input type="file" accept=".json" hidden id="pick-backup">`
+function bindRestore() {
+  action('restore', () => el('pick-backup').click())
+  el('pick-backup').onchange = async (event) => {
+    const file = event.target.files[0]
+    event.target.value = ''
+    if (!file) return
+    try {
+      await restore(file)
+    } catch (err) {
+      el('notice').textContent = err.message
+    }
+  }
+}
 function localLogin(selected) {
   const known = localNames()
   let member = roles.includes(selected) ? selected : roles[0]
   panel(
     brand +
-      '<p class="login-hint">Each profile keeps its own history on this browser.</p>' +
+      (portable
+        ? '<p class="login-hint">Saved in this browser. Back up both profiles before moving or renaming this file.</p>'
+        : '<p class="login-hint">Each profile keeps its own history on this browser.</p>') +
       '<form id="login"><div class="profiles">' +
       roles
         .map(
@@ -75,9 +92,11 @@ function localLogin(selected) {
         .join('') +
       '</div>' +
       nameField() +
-      '<button type="submit" id="signin" class="primary">Sign in</button></form>',
+      `<button type="submit" id="signin" class="primary">${portable ? 'Open profile' : 'Sign in'}</button></form>` +
+      (portable ? restoreControls : ''),
     !document.body.classList.contains('ready')
   )
+  if (portable) bindRestore()
   function select(role) {
     member = role
     roles.forEach((r, i) => el('slot-' + i).setAttribute('aria-pressed', String(role === r)))
@@ -196,14 +215,9 @@ export async function room(me) {
   <h3 class="font-bold">Back up both profiles</h3>
   <p>Save a copy of both names, entries and personal rates before clearing browser data. Restoring adds missing entries only.</p>
   <button id="backup" class="primary">Save backup</button>
-  <button id="restore" class="account">Restore backup</button>
-  <input type="file" accept=".json" hidden id="pick-backup"><hr>`)
+  ${restoreControls}<hr>`)
     action('backup', backup)
-    action('restore', () => el('pick-backup').click())
-    el('pick-backup').onchange = (e) =>
-      restore(e.target.files[0]).catch((err) => {
-        el('notice').textContent = err.message
-      })
+    bindRestore()
     action('rename', () => editName(me))
     action('switch-profile', () => {
       if (!localNames()[other]) return localLogin(other)

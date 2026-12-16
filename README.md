@@ -1,6 +1,14 @@
 # The Output Project
 
-支持自定义名字的双人记录面板。界面为英语，所有记录、跨日和 16:00 提醒按香港时间计算。支持本机演示和基于 Supabase 的双人实时同步。
+支持自定义名字的双人记录面板。界面为英语，所有记录、跨日和 16:00 提醒按香港时间计算。提供免安装离线版和基于 Supabase 的双人实时同步版。
+
+## 免安装离线版
+
+**[下载 Windows 免安装包（含中文说明）](https://github.com/tongyuwu843-cell/the-output-project/releases/latest/download/The-Output-Project-Portable.zip)** · [只下载 HTML 单文件](https://github.com/tongyuwu843-cell/the-output-project/releases/latest/download/The-Output-Project.html)
+
+1. 将 ZIP 解压到固定文件夹，双击 `The-Output-Project.html`，用 Chrome 或 Edge 打开。只下载 HTML 的用户可直接双击。无需安装 Node.js、注册账号或联网。
+2. 选择颜色，输入名字，点击 **Open profile**。从右上角名字菜单选择 **Set up roommate** 添加第二人。两个档案共用此浏览器，无密码隔离。离线版只在打开页面时显示提醒，不跨设备同步。
+3. **记录保存在浏览器里。** 请使用普通窗口。移动文件、改名、升级、换电脑或清理浏览器数据前，先点右上角名字 → **Save backup** 保存两个档案的 JSON。打开新文件后，点击 **Restore backup** 导入。
 
 ## 联网使用
 
@@ -15,7 +23,9 @@ npm ci
 npm run dev
 ```
 
-## 本机使用
+运行 `npm run build:portable` 可在 `portable/` 下生成独立 HTML，Windows 上还会生成带中文说明的 ZIP。安装了 Chrome 的开发者可用 `npm run test:portable` 在断网模式下验证单文件版。
+
+## 从源码运行本机服务
 
 1. 双击 `Start local.cmd`。窗口打开时保持运行，浏览器会进入 [The Output Project](http://127.0.0.1:5173/)。若窗口已经运行，直接打开同一地址即可。用完可关闭启动窗口或按 Ctrl+C。不要直接双击 index.html。
 2. 首次登录选青色 **Profile 1** 或橙色 **Profile 2**，在 **Display name** 填入自己的名字，点 **Sign in**。已有记录请选原先的颜色。点击右上角的名字，选择 **Edit name** 改名、**Set up roommate** 设置另一位的名字、**Switch to …** 切换身份，或 **Sign out** 回到登录页。在同一浏览器配置下打开两个标签页，各选一人，就可以同时查看变化。两个身份共用这个浏览器里的数据，切换身份不需要密码。本机版只监听回环地址，其他设备不能直接连接。
