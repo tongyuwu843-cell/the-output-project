@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Output Project — Hong Kong · Shared dashboard</title>
+  <meta name="theme-color" content="#0a1219">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/mark.svg">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="preload" as="image" href="/stag-workshop.png">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body class="min-h-screen flex flex-col pb-20 md:pb-8">
+
+  <!-- Toast Notification Container -->
+  <div role="status" id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Brand Logo & Live Sync Badge -->
+      <div class="flex items-center gap-3">
+  <img src="/mark.svg" alt="" class="w-10 h-10 rounded-xl">
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight text-slate-900">The Output Project</h1>
+<span id="sync" role="status">Loading</span>
+          </div>
+          <p class="text-[11px] text-slate-500 hidden sm:block">Shared dashboard · Hong Kong</p>
+        </div>
+      </div>
+
+      <!-- Center View Switcher & Date/Streak -->
+      <div class="hidden lg:flex items-center gap-3">
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+          <button id="top-tab-dashboard" onclick="switchWorkspaceView('dashboard')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs transition">
+            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5 text-teal-600"></i>
+            <span>Dashboard</span>
+          </button>
+          <button id="top-tab-math" onclick="switchWorkspaceView('math')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+            <i data-lucide="sigma" class="w-3.5 h-3.5 text-indigo-600"></i>
+            <span>Math & Analytics</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs font-medium text-slate-600">
+          <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span><time class="today"></time></span>
+        </div>
+
+        <div class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-700 text-xs font-bold">
+          <span><b class="streak"></b></span>
+        </div>
+      </div>
+
+      <!-- Right Controls: Perspective Switcher, Stealth Toggle & Reset -->
+      <div class="flex items-center gap-2">
+<button class="account" onclick="openRoom()" id="account" aria-label="Room settings" title="Profiles and backups">Room</button>        <!-- Stealth / Blur Privacy Toggle -->
+        <button id="stealth-toggle-btn" aria-label="Stealth mode" onclick="toggleStealthMode()" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold transition" title="Toggle Stealth Privacy Blur">
+          <i id="stealth-icon" data-lucide="eye" class="w-4 h-4"></i>
+          <span class="hidden xl:inline" id="stealth-label">Stealth</span>
+        </button>
+
+        <!-- 16:00 Daily Reminder & Notification Bell -->
+        <button id="notif-bell-btn" aria-label="Notification settings" onclick="requestNotificationAccess()" class="relative flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold transition" title="16:00 (4:00 PM) Daily Reminder Settings">
+          <i id="notif-bell-icon" data-lucide="bell-ring" class="w-4 h-4 text-amber-500"></i>
+          <span class="hidden xl:inline" id="notif-bell-label">16:00 Alert</span>
+          <span id="notif-alert-dot" class="hidden w-2 h-2 rounded-full bg-rose-500"></span>
+        </button>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- 16:00 (4:00 PM) Daily Reminder Banner & Ownership Guardrail Strip -->
+  <div class="check-in bg-slate-900 text-white border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="check-status flex items-center gap-2.5 flex-wrap">
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-500/20 text-teal-300 border border-teal-500/30 font-bold text-[11px]">
+          <i data-lucide="lock" class="w-3 h-3"></i>
+<span id="ownership-banner-text"></span>        </span>
+        <span id="reminder-1600-status" class="text-slate-300 text-[11px] font-medium">
+</span>      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="simulate1600ReminderCheck()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/30 text-[11px] font-bold transition flex items-center gap-1">
+          <i data-lucide="clock-4" class="w-3 h-3"></i>
+          <span>Test notification</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile & Tablet Sub-Bar (View Switcher + Date/Streak) -->
+  <div class="lg:hidden bg-white border-b border-slate-200/70 px-4 py-2 flex items-center justify-between gap-2">
+    <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-bold">
+      <button id="mobile-tab-dashboard" onclick="switchWorkspaceView('dashboard')" class="px-3 py-1 rounded-lg bg-white text-slate-900 shadow-2xs transition">Dashboard</button>
+      <button id="mobile-tab-math" onclick="switchWorkspaceView('math')" class="px-3 py-1 rounded-lg text-slate-600 transition">Math & Analytics</button>
+    </div>
+    <div class="flex items-center gap-2 text-[11px]">
+      <span class="text-slate-500 font-medium hidden sm:inline"><time class="today"></time></span>
+      <span class="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-700 font-bold"><b class="streak"></b></span>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <aside class="lg:col-span-4 space-y-5" id="log-tools">
+      <section id="section-steps" class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-bold text-base text-slate-800 flex items-center gap-2"><i data-lucide="footprints" class="w-5 h-5 text-teal-600"></i>Daily Steps</h2>
+          <div class="day-picker">
+            <button id="prev-day" type="button" aria-label="Previous day">‹</button>
+            <button id="step-today" type="button" title="Return to today">Today</button>
+            <button id="next-day" type="button" aria-label="Next day">›</button>
+          </div>
+        </div>
+        <form id="steps-form">
+          <div class="flex items-center justify-between gap-1 mt-3 mb-1">
+            <label for="input-steps" class="text-xs font-semibold text-slate-600">Day total</label>
+            <span id="step-status" class="sensitive-val text-[11px] font-medium text-slate-500"></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="input-steps" type="number" inputmode="numeric" class="field sensitive-val" min="0" max="1000000" step="1" required placeholder="Enter total">
+            <button id="save-steps" class="primary whitespace-nowrap" type="submit">Save steps</button>
+          </div>
+          <div class="flex items-center gap-2 mt-1 text-[11px]">
+            <button class="step-add" type="button" data-add="1000">+1,000</button>
+            <button class="step-add" type="button" data-add="2500">+2,500</button>
+            <button id="remove-steps" type="button" class="ml-auto font-semibold text-slate-500" hidden>Clear total</button>
+          </div>
+        </form>
+      </section>
+      <section id="section-logger" class="lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <span id="logger-role-dot" class="w-2.5 h-2.5 rounded-full bg-teal-500"></span>
+            <div>
+              <h2 class="font-bold text-base text-slate-800">Quick Session Logger</h2>
+              <p class="text-[10px] text-slate-400 font-medium">Save each session separately. Steps stay unchanged.</p>
+            </div>
+          </div>
+          <span id="logger-role-badge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700">
+            —
+          </span>
+        </div>
+
+        <!-- Built-in Live Stopwatch Timer -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/70 text-center space-y-3">
+          <div class="flex items-center justify-between text-xs">
+            <span class="flex items-center gap-1.5 font-semibold text-slate-600">
+              <i data-lucide="timer" class="w-3.5 h-3.5 text-slate-500"></i>
+              Session Stopwatch
+            </span>
+            <span id="timer-status-text" class="text-slate-400 font-medium">Ready</span>
+          </div>
+
+          <div id="timer-display" class="text-3xl sm:text-4xl font-extrabold font-mono tracking-wider text-slate-800 py-1 sensitive-val">
+            00:00
+          </div>
+
+          <div class="flex items-center justify-center gap-2">
+            <button id="timer-toggle-btn" onclick="toggleTimer()" class="flex-1 py-2 px-3 rounded-xl font-semibold text-xs sm:text-sm text-white bg-slate-900 hover:bg-slate-800 active:scale-[0.98] transition flex items-center justify-center gap-1.5 shadow-2xs">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              <span>Start</span>
+            </button>
+            <button id="timer-reset-btn" onclick="resetTimer()" class="py-2 px-2.5 rounded-xl font-semibold text-xs bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 active:scale-[0.98] transition" title="Reset Stopwatch">
+              Reset
+            </button>
+            <button id="timer-use-btn" onclick="useTimerDuration()" class="py-2 px-2.5 rounded-xl font-semibold text-xs bg-teal-50 border border-teal-200 text-teal-700 hover:bg-teal-100 active:scale-[0.98] transition">
+              Use Time
+            </button>
+          </div>
+        </div>
+
+        <!-- Input Controls -->
+        <div class="space-y-4">
+          <!-- Squeeze Count Input -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="input-squeeze-count" class="text-xs font-semibold text-slate-600">Squeeze Count</label>
+              <div class="flex gap-1">
+                <button type="button" onclick="incrementInput('input-squeeze-count', 1)" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700">+1</button>
+                <button type="button" onclick="incrementInput('input-squeeze-count', 2)" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700">+2</button>
+              </div>
+            </div>
+            <input type="number" id="input-squeeze-count" value="0" min="0" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 sensitive-val" />
+          </div>
+
+          <!-- Session Duration Input -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="input-squeeze-duration" class="text-xs font-semibold text-slate-600">Session Duration (mins)</label>
+              <div class="flex gap-1">
+                <button type="button" onclick="setInput('input-squeeze-duration', 5)" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700">5m</button>
+                <button type="button" onclick="setInput('input-squeeze-duration', 12)" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700">12m</button>
+                <button type="button" onclick="setInput('input-squeeze-duration', 20)" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700">20m</button>
+                <button type="button" onclick="setInput('input-squeeze-duration', 30)" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700">30m</button>
+              </div>
+            </div>
+            <input type="number" id="input-squeeze-duration" value="0" min="0" step="1" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 sensitive-val" />
+          </div>
+
+          <!-- Time in Gym Input -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="input-gym-time" class="text-xs font-semibold text-slate-600 flex items-center gap-1">
+                <i data-lucide="dumbbell" class="w-3.5 h-3.5 text-indigo-500"></i>
+                Time in Gym (mins)
+              </label>
+              <div class="flex gap-1">
+                <button type="button" onclick="incrementInput('input-gym-time', 30)" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700">+30m</button>
+                <button type="button" onclick="incrementInput('input-gym-time', 45)" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700">+45m</button>
+                <button type="button" onclick="incrementInput('input-gym-time', 60)" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700">+60m</button>
+              </div>
+            </div>
+            <input type="number" id="input-gym-time" value="0" min="0" step="5" placeholder="Gym session minutes..." class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+          </div>
+
+          <!-- Platform / Source Selector Pills -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-semibold text-slate-600">Platform / Source</label>
+              <button type="button" onclick="toggleCustomPlatformBox()" class="text-[11px] text-teal-600 hover:underline font-semibold">+ Custom</button>
+            </div>
+            <div id="platform-pills" class="flex flex-wrap gap-1.5 sensitive-val">
+              <!-- Populated by JS -->
+            </div>
+            <div id="custom-platform-box" class="hidden mt-2 flex gap-1.5">
+              <input type="text" maxlength="32" id="custom-platform-input" placeholder="e.g., Patreon / Private" class="flex-1 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg outline-none focus:border-teal-500" />
+              <button type="button" onclick="addCustomPlatform()" class="px-3 py-1.5 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-700">Add</button>
+            </div>
+          </div>
+<label class="block text-xs font-semibold text-slate-600">When · Hong Kong
+<input id="when" type="text" placeholder="Now · YYYY-MM-DD HH:mm" maxlength="16" class="field" aria-label="When in Hong Kong"><small>Optional · 24-hour clock</small></label>
+<div class="flex gap-2" id="edit-actions" hidden><button onclick="cancelEdit()" class="account">Cancel edit</button><button class="account text-rose-600" onclick="removeEntry()">Delete entry</button></div>          <!-- Primary CTA Button -->
+          <button id="submit-log-btn" onclick="submitLog()" class="w-full py-3 px-4 rounded-xl font-bold text-sm text-white bg-teal-600 hover:bg-teal-700 active:scale-[0.99] transition shadow-xs flex items-center justify-center gap-2">
+            <i data-lucide="zap" class="w-4 h-4"></i>
+            <span>Save entry</span>
+          </button>
+        </div>
+      </section>
+
+      </aside>
+      <!-- CENTER & RIGHT AREA (8 cols) -->
+      <div class="lg:col-span-8 space-y-5">
+
+        <!-- ==================== VIEW 1: DASHBOARD VIEW ==================== -->
+        <div id="workspace-view-dashboard" class="space-y-5">
+
+          <!-- PROMINENT INTERACTIVE MILK BOTTLE / RESERVOIR VISUALIZATION CARD -->
+          <section id="section-milk-reservoir" class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+              <div class="flex items-center gap-2.5">
+                <span class="p-2 rounded-xl bg-sky-50 text-sky-600 border border-sky-200/60">
+                  <i data-lucide="milk" class="w-4 h-4"></i>
+                </span>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h2 class="font-bold text-sm sm:text-base text-slate-900">Milk Reservoir Telemetry</h2>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200/70">AUTO-FILL</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400">Fills from saved sessions. Full bottles stay beside the active one.</p>
+                </div>
+              </div>
+
+              <!-- Controls: Tank View Mode and capacity -->
+              <div class="flex flex-wrap items-center gap-2">
+                <!-- Individual vs Combined Bottle Toggle -->
+                <div class="flex items-center bg-slate-100 p-1 rounded-xl text-[11px] font-bold">
+                  <button id="bottle-mode-dual" onclick="setBottleMode('dual')" class="px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-2xs transition">Dual Bottles</button>
+                  <button id="bottle-mode-combined" onclick="setBottleMode('combined')" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-900 transition">Combined Tank</button>
+                </div>
+
+                <!-- Timeframe / Capacity Selector -->
+                <div class="flex items-center bg-slate-100 p-1 rounded-xl text-[11px] font-bold">
+                  <button id="tank-period-daily" onclick="setTankPeriod('daily')" class="px-2 py-1 rounded-lg bg-white text-slate-900 shadow-2xs transition">Daily (15 mL)</button>
+                  <button id="tank-period-weekly" onclick="setTankPeriod('weekly')" class="px-2 py-1 rounded-lg text-slate-500 hover:text-slate-900 transition">Weekly (75 mL)</button>
+                  <button id="tank-period-alltime" onclick="setTankPeriod('alltime')" class="px-2 py-1 rounded-lg text-slate-500 hover:text-slate-900 transition">All-Time (250 mL)</button>
+                </div>
+
+
+              </div>
+            </div>
+
+            <!-- Interactive Glass Bottles Grid -->
+            <div id="milk-bottles-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 sensitive-val">
+              <!-- Populated dynamically by renderMilkReservoir() -->
+            </div>
+          </section>
+
+          <!-- CENTER TOP: Dual-Player PK Arena -->
+          <section id="section-pk" class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+              <div class="flex items-center gap-2">
+                <span class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
+                  <i data-lucide="trophy" class="w-4 h-4"></i>
+                </span>
+                <h2 class="font-bold text-sm sm:text-base text-slate-800">Dual-Player PK Arena</h2>
+              </div>
+
+              <!-- 4-Way PK Dimension Toggle -->
+              <div class="flex flex-wrap items-center bg-slate-100 p-1 rounded-xl text-[11px] font-bold">
+                <button id="pk-dim-steps" onclick="setPkMetric('steps')" class="px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-2xs transition">Daily Steps</button>
+                <button id="pk-dim-squeeze" onclick="setPkMetric('squeeze')" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-900 transition">Squeeze Reps</button>
+                <button id="pk-dim-milk" onclick="setPkMetric('milk')" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-900 transition">Milk Volume (mL)</button>
+                <button id="pk-dim-gym" onclick="setPkMetric('gym')" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-900 transition">Time in Gym</button>
+              </div>
+            </div>
+
+            <!-- Tug-of-War Stats & Margin -->
+            <div class="space-y-2.5">
+              <div class="flex justify-between items-end text-xs sm:text-sm">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-full bg-teal-100 text-teal-700 font-bold flex items-center justify-center text-xs border border-teal-200" data-initials="0"></div>
+                  <div>
+                    <div class="font-bold text-slate-800"><span data-name-slot="0"></span></div>
+                    <div class="text-xs sensitive-val">
+                      <span id="pk-jerry-primary" class="font-extrabold text-teal-600">— steps</span>
+                      <span class="text-slate-400">·</span>
+                      <span id="pk-jerry-secondary" class="font-semibold text-slate-600">—</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="text-center hidden sm:block">
+                  <span id="pk-lead-badge" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-orange-50 text-orange-600 border border-orange-200/70 sensitive-val">
+                    —
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-2.5 text-right">
+                  <div>
+                    <div class="font-bold text-slate-800"><span data-name-slot="1"></span></div>
+                    <div class="text-xs sensitive-val">
+                      <span id="pk-jonus-primary" class="font-extrabold text-orange-500">— steps</span>
+                      <span class="text-slate-400">·</span>
+                      <span id="pk-jonus-secondary" class="font-semibold text-slate-600">—</span>
+                    </div>
+                  </div>
+                  <div class="w-8 h-8 rounded-full bg-orange-100 text-orange-700 font-bold flex items-center justify-center text-xs border border-orange-200" data-initials="1"></div>
+                </div>
+              </div>
+
+              <!-- Mobile Lead Badge -->
+              <div class="sm:hidden text-center">
+                <span id="pk-lead-badge-mobile" class="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-orange-600 border border-orange-200/70 sensitive-val">
+                  —
+                </span>
+              </div>
+
+              <!-- Tug-of-War Progress Track -->
+              <div class="h-3.5 w-full bg-slate-100 rounded-full overflow-hidden flex p-0.5 border border-slate-200/70">
+                <div id="pk-bar-jerry" class="tug-bar h-full bg-gradient-to-r from-teal-400 to-teal-600 rounded-l-full" style="width: 45%"></div>
+                <div class="w-1 h-full bg-white z-10"></div>
+                <div id="pk-bar-jonus" class="tug-bar h-full bg-gradient-to-r from-orange-400 to-orange-500 rounded-r-full flex-1"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- CENTER MIDDLE & RIGHT COLUMN SPLIT -->
+          <div id="section-dashboard" class="grid grid-cols-1 md:grid-cols-12 gap-5">
+
+            <!-- Side-by-Side Roommate Status Cards (7 cols) -->
+            <div class="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+              <!-- Card 1 -->
+              <div class="bg-white rounded-2xl p-4 border-2 border-teal-500/20 shadow-2xs flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-2.5">
+                    <div class="flex items-center gap-2">
+                      <div class="w-8 h-8 rounded-full bg-teal-100 text-teal-700 font-bold flex items-center justify-center text-xs" data-initials="0"></div>
+                      <div>
+                        <h3 class="font-bold text-sm text-slate-800"><span data-name-slot="0"></span></h3>
+                        <span id="card-jerry-cooldown" class="text-[10px] text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded-md font-semibold inline-block mt-0.5 sensitive-val">
+                          Cooldown: —
+                        </span>
+                      </div>
+                    </div>
+                    <span id="jerry-goal-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-700">
+                      10k Done!
+                    </span>
+                  </div>
+
+                  <!-- Circular SVG Progress Ring + Squeeze Metrics -->
+                  <div class="flex items-center gap-3 my-2">
+                    <div class="relative w-20 h-20 flex-shrink-0 flex items-center justify-center">
+                      <svg class="w-20 h-20" viewBox="0 0 80 80">
+                        <circle cx="40" cy="40" r="34" fill="none" stroke="#F1F5F9" stroke-width="7" />
+                        <circle id="ring-jerry" class="progress-ring-circle" cx="40" cy="40" r="34" fill="none" stroke="#0D9488" stroke-width="7" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="33" />
+                      </svg>
+                      <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                        <span id="card-jerry-steps" class="text-xs font-extrabold text-slate-800 leading-tight">—</span>
+                        <span class="text-[9px] text-slate-400">/ 10,000</span>
+                      </div>
+                    </div>
+
+                    <div class="flex-1 bg-slate-50 p-2.5 rounded-xl border border-slate-100 sensitive-val">
+                      <div class="text-[11px] text-slate-400 font-medium">Squeeze & Milk</div>
+                      <div class="flex items-baseline gap-1.5 mt-0.5">
+                        <span id="card-jerry-squeeze" class="text-lg font-extrabold text-teal-600">—</span>
+                        <span class="text-xs text-slate-500">reps</span>
+                        <span id="card-jerry-milk-pill" class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-sky-100/80 text-sky-700">—</span>
+                      </div>
+                      <div id="card-jerry-duration" class="text-[11px] text-slate-500 font-medium mt-0.5">—</div>
+                    </div>
+                  </div>
+
+                  <!-- Time in Gym Progress Pill -->
+                  <div class="mt-2.5 p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100">
+                    <div class="flex items-center justify-between text-[11px] mb-1">
+                      <span class="font-semibold text-indigo-900 flex items-center gap-1">
+                        <i data-lucide="dumbbell" class="w-3 h-3 text-indigo-600"></i>
+                        Time in Gym
+                      </span>
+                      <span id="card-jerry-gym" class="font-extrabold text-indigo-700">— mins</span>
+                    </div>
+                    <div class="h-1.5 w-full bg-indigo-100 rounded-full overflow-hidden">
+                      <div id="bar-jerry-gym" class="h-full bg-indigo-600 rounded-full transition-all duration-500" style="width: 75%"></div>
+                    </div>
+                  </div>
+
+                  <!-- Platform Breakdown Tags -->
+                  <div class="mt-3 pt-2.5 border-t border-slate-100">
+                    <div class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-1.5">Sources Logged</div>
+                    <div id="card-jerry-platforms" class="flex flex-wrap gap-1 min-h-[24px] sensitive-val">
+                      <!-- Populated by JS -->
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Dynamic Action Button (Quick Log when active, Ping when roommate) -->
+                <button id="card-jerry-action-btn" onclick="handleCardAction('jerry')" class="mt-3.5 w-full py-2 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-bold transition flex items-center justify-center gap-1">
+                  <span>+ Quick Log</span>
+                </button>
+              </div>
+
+              <!-- Card 2 -->
+              <div class="bg-white rounded-2xl p-4 border-2 border-orange-500/20 shadow-2xs flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-2.5">
+                    <div class="flex items-center gap-2">
+                      <div class="w-8 h-8 rounded-full bg-orange-100 text-orange-700 font-bold flex items-center justify-center text-xs" data-initials="1"></div>
+                      <div>
+                        <h3 class="font-bold text-sm text-slate-800"><span data-name-slot="1"></span></h3>
+                        <span id="card-jonus-cooldown" class="text-[10px] text-orange-700 bg-orange-50 px-1.5 py-0.5 rounded-md font-semibold inline-block mt-0.5 sensitive-val">
+                          Cooldown: —
+                        </span>
+                      </div>
+                    </div>
+                    <span id="jonus-goal-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-700">
+                      10k Done!
+                    </span>
+                  </div>
+
+                  <!-- Circular SVG Progress Ring + Squeeze Metrics -->
+                  <div class="flex items-center gap-3 my-2">
+                    <div class="relative w-20 h-20 flex-shrink-0 flex items-center justify-center">
+                      <svg class="w-20 h-20" viewBox="0 0 80 80">
+                        <circle cx="40" cy="40" r="34" fill="none" stroke="#F1F5F9" stroke-width="7" />
+                        <circle id="ring-jonus" class="progress-ring-circle" cx="40" cy="40" r="34" fill="none" stroke="#F97316" stroke-width="7" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="0" />
+                      </svg>
+                      <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                        <span id="card-jonus-steps" class="text-xs font-extrabold text-slate-800 leading-tight">—</span>
+                        <span class="text-[9px] text-slate-400">/ 10,000</span>
+                      </div>
+                    </div>
+
+                    <div class="flex-1 bg-slate-50 p-2.5 rounded-xl border border-slate-100 sensitive-val">
+                      <div class="text-[11px] text-slate-400 font-medium">Squeeze & Milk</div>
+                      <div class="flex items-baseline gap-1.5 mt-0.5">
+                        <span id="card-jonus-squeeze" class="text-lg font-extrabold text-orange-500">—</span>
+                        <span class="text-xs text-slate-500">reps</span>
+                        <span id="card-jonus-milk-pill" class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-sky-100/80 text-sky-700">—</span>
+                      </div>
+                      <div id="card-jonus-duration" class="text-[11px] text-slate-500 font-medium mt-0.5">—</div>
+                    </div>
+                  </div>
+
+                  <!-- Time in Gym Progress Pill -->
+                  <div class="mt-2.5 p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100">
+                    <div class="flex items-center justify-between text-[11px] mb-1">
+                      <span class="font-semibold text-indigo-900 flex items-center gap-1">
+                        <i data-lucide="dumbbell" class="w-3 h-3 text-indigo-600"></i>
+                        Time in Gym
+                      </span>
+                      <span id="card-jonus-gym" class="font-extrabold text-indigo-700">— mins</span>
+                    </div>
+                    <div class="h-1.5 w-full bg-indigo-100 rounded-full overflow-hidden">
+                      <div id="bar-jonus-gym" class="h-full bg-indigo-600 rounded-full transition-all duration-500" style="width: 100%"></div>
+                    </div>
+                  </div>
+
+                  <!-- Platform Breakdown Tags -->
+                  <div class="mt-3 pt-2.5 border-t border-slate-100">
+                    <div class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-1.5">Sources Logged</div>
+                    <div id="card-jonus-platforms" class="flex flex-wrap gap-1 min-h-[24px] sensitive-val">
+                      <!-- Populated by JS -->
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Dynamic Action Button (Ping / Nudge when roommate, Quick Log when active) -->
+                <button id="card-jonus-action-btn" onclick="handleCardAction('jonus')" class="mt-3.5 w-full py-2 px-3 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-600 text-xs font-bold transition flex items-center justify-center gap-1.5 active:scale-[0.98]">
+                  <span>Ping / Nudge 🔔</span>
+                </button>
+              </div>
+
+            </div>
+
+            <!-- RIGHT COLUMN (5 cols): Live Activity Feed & Mini Weekly Sparkline -->
+            <div class="md:col-span-5 flex flex-col gap-4">
+              <!-- Live Activity Feed -->
+              <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs flex-1 flex flex-col">
+                <div class="flex items-center justify-between mb-2.5">
+                  <h3 class="font-bold text-xs sm:text-sm text-slate-800 flex items-center gap-1.5">
+                    <i data-lucide="radio" class="w-4 h-4 text-teal-600"></i>
+                    Live Activity Feed
+                  </h3>
+                  <span class="text-[10px] text-slate-400 font-medium">Latest</span>
+                </div>
+                <div id="activity-feed" class="space-y-2 max-h-48 overflow-y-auto pr-1 text-xs sensitive-val">
+                  <!-- Populated by JS -->
+                </div>
+              </div>
+
+              <!-- Mini Weekly Sparkline Card -->
+              <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h4 class="font-bold text-xs text-slate-800 flex items-center gap-1.5">
+                      <i data-lucide="trending-up" class="w-3.5 h-3.5 text-indigo-600"></i>
+                      7-Day Output Index Sparkline
+                    </h4>
+                    <p class="text-[10px] text-slate-400"><span data-name-slot="0"></span> (Teal) vs. <span data-name-slot="1"></span> (Amber)</p>
+                  </div>
+                  <button onclick="switchWorkspaceView('math')" class="text-[11px] font-bold text-indigo-600 hover:underline">Math Lab →</button>
+                </div>
+                <div id="mini-sparkline-box" class="w-full h-24 bg-slate-50/80 rounded-xl p-2 border border-slate-100 sensitive-val">
+                  <!-- SVG Sparkline populated by JS -->
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ACHIEVEMENT & TITLE BADGES WALL -->
+          <section id="section-achievements" class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2.5">
+                <span class="p-2 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/70">
+                  <i data-lucide="award" class="w-4 h-4"></i>
+                </span>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h2 class="font-bold text-sm sm:text-base text-slate-900">Achievement & Title Badges</h2>
+                    <span id="achievement-count-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/70">—</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400">Daily titles and shared milestones</p>
+                </div>
+              </div>
+
+              <!-- Live Dynamic Titles for both profiles -->
+              <div id="live-titles-bar" class="flex flex-wrap items-center gap-2 text-xs sensitive-val">
+                <!-- Populated dynamically by renderAchievements() -->
+              </div>
+            </div>
+
+            <!-- Milestone Badges Grid -->
+            <div id="achievement-badges-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sensitive-val">
+              <!-- Populated dynamically by renderAchievements() -->
+            </div>
+          </section>
+
+          <!-- BOTTOM FULL-WIDTH: Shared Matrix Table -->
+          <section id="section-table" class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+            <div class="p-4 sm:px-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <span class="p-1.5 rounded-lg bg-slate-100 text-slate-700">
+                  <i data-lucide="table-2" class="w-4 h-4"></i>
+                </span>
+                <div>
+                  <h2 class="font-bold text-sm sm:text-base text-slate-800">Shared Matrix Table</h2>
+                  <p class="text-[11px] text-slate-400">Daily totals · Open a row to review individual entries</p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <!-- Filter Pills -->
+                <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+                  <button onclick="setTableFilter('all')" id="filter-tab-all" class="px-2.5 py-1 rounded-lg bg-white text-slate-800 shadow-2xs transition">All Logs</button>
+                  <button onclick="setTableFilter('jerry')" id="filter-tab-jerry" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-800 transition"><span data-name-slot="0"></span></button>
+                  <button onclick="setTableFilter('jonus')" id="filter-tab-jonus" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-800 transition"><span data-name-slot="1"></span></button>
+                </div>
+
+                <!-- Export CSV Button -->
+                <button onclick="exportCSV()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shadow-2xs">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  <span>Export CSV</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Responsive Data Table -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/90 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200/70">
+                    <th class="py-3 px-4 font-semibold">Date</th>
+                    <th class="py-3 px-4 font-semibold">Member</th>
+                    <th class="py-3 px-4 font-semibold">Daily Steps</th>
+                    <th class="py-3 px-4 font-semibold">Squeeze Count</th>
+                    <th class="py-3 px-4 font-semibold">Milk Vol</th>
+                    <th class="py-3 px-4 font-semibold">Total Duration</th>
+                    <th class="py-3 px-4 font-semibold">Time in Gym</th>
+                    <th class="py-3 px-4 font-semibold">Platform(s)</th>
+                    <th class="py-3 px-4 font-semibold text-right">Entries</th>
+                  </tr>
+                </thead>
+                <tbody id="shared-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- ==================== VIEW 2: MATH & ANALYTICS VIEW ==================== -->
+        <section id="workspace-view-math" class="hidden space-y-5">
+
+          <!-- KPI Formula Cards -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+              <div class="flex items-center gap-2.5">
+                <span class="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                  <i data-lucide="sigma" class="w-5 h-5"></i>
+                </span>
+                <div>
+                  <h2 class="font-bold text-base text-slate-900">Math & Analytics Telemetry Lab</h2>
+                  <p class="text-xs text-slate-500">Live OLS correlation, platform duration distributions & 30-day pace extrapolation</p>
+                </div>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-[11px] font-mono font-bold">
+                <span id="sample-size"></span>
+              </span>
+            </div>
+
+            <!-- 4 KPI Formula Cards -->
+            <div id="math-kpi-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sensitive-val">
+              <!-- Populated dynamically by renderMathAnalysis() -->
+            </div>
+          </div>
+
+          <!-- EXPONENTIAL RECHARGE & COOLDOWN RECOVERY MODEL + 24H CIRCADIAN HEATMAP -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- Exponential Recharge & Cooldown Recovery Model (5 cols) -->
+            <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <h3 class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+                    <i data-lucide="battery-charging" class="w-4 h-4 text-emerald-600"></i>
+                    Recharge & Recovery Estimator
+                  </h3>
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-mono font-bold">
+                    V(t) = Vₘₐₓ(1 − e⁻ᵏᵗ)
+                  </span>
+                </div>
+                <p class="text-[11px] text-slate-400">Illustrative estimate since the last session (τ = 4.2h)</p>
+              </div>
+
+              <!-- SVG Exponential Recovery Curve -->
+              <div id="math-recharge-chart" class="w-full h-44 bg-slate-50/80 rounded-xl p-2.5 border border-slate-100 sensitive-val">
+                <!-- Populated by renderRechargeAndHeatmap() -->
+              </div>
+
+              <!-- Live Recharge Readouts for both profiles -->
+              <div id="math-recharge-cards" class="grid grid-cols-2 gap-2.5 sensitive-val">
+                <!-- Populated by renderRechargeAndHeatmap() -->
+              </div>
+            </div>
+
+            <!-- 24-Hour Circadian Activity Matrix / Heatmap (7 cols) -->
+            <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex flex-col justify-between space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+                    <i data-lucide="clock" class="w-4 h-4 text-indigo-600"></i>
+                    24-Hour Circadian Activity Matrix
+                  </h3>
+                  <p class="text-[11px] text-slate-400">Hourly session frequency density (00:00 – 23:00) & roommate schedule overlap</p>
+                </div>
+                <div id="circadian-overlap-badge" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-[11px] font-bold sensitive-val">
+                  —
+                </div>
+              </div>
+
+              <!-- 24-Hour Dual Heatmap Grid -->
+              <div id="math-circadian-heatmap" class="space-y-3 sensitive-val">
+                <!-- Populated by renderRechargeAndHeatmap() -->
+              </div>
+
+              <!-- Peak Window Summary Footer -->
+              <div id="math-circadian-footer" class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-2 sensitive-val">
+                <!-- Populated by renderRechargeAndHeatmap() -->
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Interactive OLS Linear Regression & Correlation Plot -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="chart-scatter" class="w-4 h-4 text-violet-600"></i>
+                  Interactive OLS Linear Regression & Correlation Plot
+                </h3>
+                <p class="text-[11px] text-slate-400">Compare session counts or duration with next-day steps or gym time</p>
+              </div>
+
+              <!-- X-Axis and Y-Axis Selectors -->
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200/80">
+                  <span class="text-[11px] font-bold text-slate-500">X-Axis:</span>
+                  <select id="reg-x-select" onchange="updateRegressionAxes()" class="bg-transparent font-bold text-slate-800 outline-none cursor-pointer">
+                    <option value="duration">Squeeze Duration (mins)</option>
+                    <option value="count">Squeeze Count</option>
+                  </select>
+                </div>
+                <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200/80">
+                  <span class="text-[11px] font-bold text-slate-500">Y-Axis:</span>
+                  <select id="reg-y-select" onchange="updateRegressionAxes()" class="bg-transparent font-bold text-slate-800 outline-none cursor-pointer">
+                    <option value="nextSteps">Next-Day Steps</option>
+                    <option value="gym">Next-Day Gym (mins)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+              <div id="math-scatter-chart" class="lg:col-span-8 w-full h-60 bg-slate-50/70 rounded-xl p-3 border border-slate-100 sensitive-val">
+                <!-- SVG scatter plot rendered by JS -->
+              </div>
+
+              <div class="lg:col-span-4 space-y-2.5 sensitive-val">
+                <div id="math-regression-stats" class="space-y-2">
+                  <!-- Equation, r, R^2 populated by JS -->
+                </div>
+                <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 text-[11px] text-indigo-900 leading-relaxed">
+                  <span class="font-bold">Hypothesis Check:</span> <span id="math-quant-insight">Evaluating correlation slope...</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Platform Breakdown & Duration Distribution + 30-Day Linear Pace Projection -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- Platform Breakdown & Avg Duration Comparison (7 cols) -->
+            <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+                    <i data-lucide="chart-no-axes-column" class="w-4 h-4 text-teal-600"></i>
+                    Platform Breakdown & Avg Session Duration
+                  </h3>
+                  <p class="text-[11px] text-slate-400">Minutes are shared across tags. Each tagged session counts once per source.</p>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] font-bold">
+                  <span class="flex items-center gap-1 text-teal-700"><span class="w-2.5 h-2.5 rounded-sm bg-teal-500"></span><span data-name-slot="0"></span></span>
+                  <span class="flex items-center gap-1 text-orange-600"><span class="w-2.5 h-2.5 rounded-sm bg-orange-500"></span><span data-name-slot="1"></span></span>
+                </div>
+              </div>
+
+              <div id="math-platform-chart" class="space-y-3 pt-1 sensitive-val">
+                <!-- Horizontal comparison bars populated by JS -->
+              </div>
+            </div>
+
+            <!-- 30-Day Linear Pace Projection Table (5 cols) -->
+            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden flex flex-col justify-between">
+              <div class="p-4 sm:px-5 border-b border-slate-100">
+                <h3 class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="calculator" class="w-4 h-4 text-indigo-600"></i>
+                  30-Day Linear Pace Projection
+                </h3>
+                <p class="text-[11px] text-slate-400">30 × the mean of the last 7 days, including days with no logs</p>
+              </div>
+              <div class="overflow-x-auto flex-1">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-500 text-[10px] uppercase tracking-wider border-b border-slate-200/70">
+                      <th class="py-2.5 px-4 font-semibold">Metric</th>
+                      <th class="py-2.5 px-3 font-semibold text-teal-700"><span data-name-slot="0"></span> (30d)</th>
+                      <th class="py-2.5 px-3 font-semibold text-orange-600"><span data-name-slot="1"></span> (30d)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="math-projection-tbody" class="divide-y divide-slate-100 font-mono sensitive-val">
+                    <!-- Populated by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-40 flex justify-around items-center h-16 px-2">
+    <button onclick="switchWorkspaceView('dashboard'); scrollToSection('section-milk-reservoir')" class="flex flex-col items-center justify-center gap-1 text-teal-600 font-semibold text-[11px] w-full py-1">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+      <span>Dashboard</span>
+    </button>
+    <button onclick="switchWorkspaceView('math'); scrollToSection('workspace-view-math')" class="flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-indigo-600 font-medium text-[11px] w-full py-1">
+      <i data-lucide="sigma" class="w-5 h-5"></i>
+      <span>Math Lab</span>
+    </button>
+    <button onclick="switchWorkspaceView('dashboard'); scrollToSection('section-table')" class="flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-slate-900 font-medium text-[11px] w-full py-1">
+      <i data-lucide="table-2" class="w-5 h-5"></i>
+      <span>Matrix</span>
+    </button>
+    <button onclick="scrollToSection('section-steps')" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-bold text-[11px] w-full py-1"><i data-lucide="footprints" class="w-5 h-5"></i><span>Steps</span></button>
+    <button onclick="scrollToSection('section-logger')" class="flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-slate-900 font-medium text-[11px] w-full py-1">
+      <i data-lucide="circle-plus" class="w-5 h-5"></i>
+      <span>Quick Log</span>
+    </button>
+  </nav>
+
+<dialog id="modal" class="modal">
+  <div class="splash-brand" aria-hidden="true">
+    <div class="splash-title">The Output <em>Project</em></div>
+    <div class="splash-features">Daily steps <b>/</b> Session timer <b>/</b> Shared stats</div>
+  </div>
+  <div class="dialog-inner">
+    <div id="panel"></div>
+    <p id="notice" role="status"></p>
+  </div>
+</dialog></body></html>

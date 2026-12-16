@@ -1,0 +1,4 @@
+project_id = "the-output-project"
+[functions.daily-reminders]
+verify_jwt = false
+
